@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI 行业情报与个人知识库助手"
+  short_description: "只读整理 Gmail 订阅资讯，智能拆分为中英对照文章，生成可批注的增量网页并按日期归档。"
+  default_prompt: "$ainews 整理最新的 AI 订阅邮件"

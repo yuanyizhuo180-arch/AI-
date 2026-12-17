@@ -1,0 +1,123 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Newsletter Intelligence</title><style>:root{--bg:#f5f4ef;--paper:#fff;--ink:#14253b;--muted:#66758a;--line:#dce1e4;--accent:#126a68}body.dark{--bg:#111923;--paper:#1d2936;--ink:#f3f4f1;--muted:#aebdca;--line:#3b4955;--accent:#78d5ca}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"PingFang SC",sans-serif}.shell{max-width:1280px;margin:auto;padding:22px 24px}.mast{border-bottom:1px solid var(--line);padding-bottom:26px}.eyebrow{color:var(--accent);font-size:12px;letter-spacing:.18em;font-weight:700}h1,h2{font-family:Georgia,"Noto Serif SC",serif;line-height:1.2}h1{font-size:clamp(32px,5vw,58px);margin:10px 0}.sub{color:var(--muted)}.layout{display:grid;grid-template-columns:300px 1fr;gap:32px}.side,.article{background:var(--paper);border:1px solid var(--line);border-radius:12px}.side{padding:18px;align-self:start;position:sticky;top:15px;max-height:95vh;overflow:auto}.article{padding:clamp(24px,5vw,64px)}input,select,button{font:inherit;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px 10px}input,select{width:100%;margin:5px 0}.row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}button{cursor:pointer}button:hover,.item:hover{border-color:var(--accent)}.item{display:block;width:100%;text-align:left;padding:12px;border-bottom:1px solid var(--line);border-radius:0}.item small{display:block;color:var(--muted)}.item.active{color:var(--accent);font-weight:700}.article h2{font-size:clamp(30px,4vw,48px);margin:8px 0}.zh-title{font-size:25px;margin:0 0 22px}.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-block:1px solid var(--line);padding:18px 0;color:var(--muted);font-size:14px}.meta b{color:var(--ink)}
+.article{min-width:0;overflow-wrap:anywhere}
+.story{margin-top:30px}
+.annotatable{font:19px/1.68 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","Noto Serif CJK SC",SimSun,serif;margin:0 0 22px}
+.zh{color:var(--muted);font-size:18px;line-height:1.9;letter-spacing:.02em}
+[data-lang=both] .en{margin-bottom:8px}
+.note{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+a{color:var(--accent)}
+.hl{background:#ffe680;color:#17222d;print-color-adjust:exact}
+.ul{text-decoration:underline 2px #cf745f;text-underline-offset:4px}
+.bold{font-weight:700}
+#tools{position:fixed;z-index:10;background:#17283c;padding:4px;border-radius:9px;box-shadow:0 4px 18px #0003;white-space:nowrap;user-select:none}
+#tools button{background:transparent;border:0;color:white;padding:7px 10px;font-size:14px}
+#tools button:hover,#tools button:focus-visible{background:#ffffff26}
+#tools button:first-child{color:#ffe680}
+#tools button:last-child{border-left:1px solid #ffffff40;border-radius:0;color:#ccd6df}
+@media print{#tools{display:none}}
+[data-lang="en"] .zh,[data-lang="zh"] .en{display:none}@media(max-width:800px){.layout{display:block}.side{position:static;max-height:350px;margin-bottom:18px}.meta{grid-template-columns:1fr}}@media print{.mast,.side,.actions{display:none}.layout{display:block}.article{border:0;padding:0}body{background:white;color:black}}</style><div class="shell"><div class="layout"><aside class="side"><input id="q" placeholder="搜索文章、技术、企业"><input id="date" type="date"><select id="source"><option value="">全部来源</option></select><select id="tag"><option value="">全部主题 · 一级分类</option></select><select id="status"><option value="">全部状态</option><option value="fav">已收藏</option><option value="unread">未读</option></select><div id="list"></div><div class="row actions"><button onclick="backup()">备份阅读记录</button><button onclick="document.getElementById('restore').click()">恢复</button><input hidden id="restore" type="file" accept=".json"></div></aside><main class="article" id="article"></main></div></div><div id="tools" hidden role="toolbar" aria-label="文字标记"><button data-kind="hl">标黄</button><button data-kind="ul"><u>划线</u></button><button data-kind="bold"><b>加粗</b></button><button data-kind="clear">清除</button></div>
+<script>const TOPICS=["AI 基础技术", "AI 应用技术", "AI 基础设施", "AI 产品", "企业级 AI", "商业模式", "企业研究", "创业与投资", "学术研究", "职业发展", "政策与治理"];const DATA=__ARTICLES__;const $=x=>document.getElementById(x), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));let current=location.hash.slice(1)||DATA[0].article_id,lang=localStorage.lang||"both";const state=JSON.parse(localStorage.nlstate||"{}");function save(){localStorage.nlstate=JSON.stringify(state)}function st(id){return state[id]||(state[id]={fav:false,read:false,marks:[]})}function renderList(){let q=$("q").value.toLowerCase(),d=$("date").value,s=$("source").value,t=$("tag").value,f=$("status").value;let rows=DATA.filter(a=>(!q||JSON.stringify(a).toLowerCase().includes(q))&&(!d||a.published_at===d)&&(!s||a.newsletter_name===s)&&(!t||a.category===t)&&(!f||(f==="fav"?st(a.article_id).fav:!st(a.article_id).read)));$("list").innerHTML=rows.map(a=>'<button class="item '+(current===a.article_id?'active':'')+'" onclick="openArticle(\''+a.article_id+'\')">'+esc(a.title_zh)+'<small>'+esc(a.newsletter_name)+' · '+a.published_at+(st(a.article_id).fav?' ★':'')+'</small></button>').join("")||'<p class="note">无匹配文章</p>'}function openArticle(id){current=id;st(id).read=true;location.hash=id;render()}function para(txt,cl){return '<p class="'+cl+' annotatable">'+esc(txt)+'</p>'}function render(){let a=DATA.find(x=>x.article_id===current)||DATA[0];save();document.body.dataset.lang=lang;$("article").innerHTML='<div class="eyebrow">'+esc(a.newsletter_name)+' · '+esc(a.category)+'</div><h2>'+esc(a.title_en)+'</h2><div class="zh-title">'+esc(a.title_zh)+'</div><div class="meta"><div><b>Author / 作者</b>　'+esc(a.author)+'</div><div><b>Published / 发布</b>　'+esc(a.published_at)+'</div><div><b>Received / 接收</b>　'+esc(a.received_at)+'</div><div><b>Keywords / 关键词</b>　'+a.keywords.map(esc).join(" · ")+'</div><div><b>Original / 原文</b>　'+(a.original_url?'<a href="'+esc(a.original_url)+'" target="_blank">查看网页</a>':'暂无可确认链接')+'</div><div><b>Email / 邮件</b>　<a href="'+esc(a.email_url)+'" target="_blank">Gmail 转发邮件</a></div></div><div class="row actions"><button onclick="toggleFav()">'+(st(a.article_id).fav?'★ 已收藏':'☆ 收藏')+'</button><button onclick="toggleRead()">'+(st(a.article_id).read?'标为未读':'标为已读')+'</button><button onclick="setLang(\'both\')">双语</button><button onclick="setLang(\'en\')">English</button><button onclick="setLang(\'zh\')">中文</button><button onclick="document.body.classList.toggle(\'dark\');localStorage.theme=document.body.classList.contains(\'dark\')?\'dark\':\'light\'">深浅模式</button><button onclick="window.print()">打印 / PDF</button></div><div class="story">'+para(a.summary_en,"en")+para(a.summary_zh,"zh")+a.sections.map(x=>para(x.en,"en")+para(x.zh,"zh")).join("")+para(a.takeaways_en,"en")+para(a.takeaways_zh,"zh")+'</div>'+(a.original_text_en?'<details class="note"><summary style="cursor:pointer">英文原文 · 原始正文</summary><p style="white-space:pre-line;font:18px/1.7 Georgia,serif;color:var(--ink)">'+esc(a.original_text_en)+'</p></details>':'')+'';$('article').insertAdjacentHTML('beforeend','<footer class="note">'+esc(a.evidence_status)+' · '+a.body_count+' 字词<br>'+(a.source_references||[]).filter(Boolean).map((u,i)=>'<a target="_blank" href="'+esc(u)+'">参考 '+(i+1)+'</a>').join(' · ')+(a.related_articles||[]).map(x=>'<br>相关阅读 · '+(x.url?'<a href="'+esc(x.url)+'" target="_blank">'+esc(x.title)+'</a>':esc(x.title))).join('')+'</footer>');restoreMarks(a);renderList()}function toggleFav(){let s=st(current);s.fav=!s.fav;save();render()}function toggleRead(){let s=st(current);s.read=!s.read;save();render()}function setLang(v){lang=v;localStorage.lang=v;render()}
+function backup(){
+ let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify({format:1,state})],{type:'application/json'}));link.download='阅读记录-'+new Date().toISOString().slice(0,10)+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+}
+$('restore').onchange=async e=>{
+ try{
+ const data=JSON.parse(await e.target.files[0].text());
+ if(data.format!==1)throw Error();
+ const next={};
+ for(const a of DATA){
+ const v=data.state[a.article_id];if(!v)continue;
+ if(!Array.isArray(v.marks)||typeof v.read!=='boolean'||typeof v.fav!=='boolean'||v.marks.some(m=>!['hl','bold','ul'].includes(m.kind)||!Number.isInteger(m.block)||!Number.isInteger(m.start)||typeof m.text!=='string'))throw Error();
+ next[a.article_id]=v
+ }
+ const count=Object.keys(next).length;
+ if(!count)throw Error();
+ if(confirm('确认恢复并覆盖本报告中 '+count+' 篇的阅读记录？')){localStorage.setItem('nlstate-before-import',JSON.stringify(state));Object.assign(state,next);save();render()}
+ }catch{alert('无法恢复，请确认备份文件属于此报告。')}finally{e.target.value=''}
+};
+if(!DATA.some(a=>a.article_id===current))current=DATA[0].article_id;
+const tools=$('tools'), blocks=()=>[...document.querySelectorAll('.annotatable')];
+let ranges=[];
+function updateTools(){
+ const sel=getSelection(),story=document.querySelector('.story');
+ tools.hidden=true;
+ ranges=[];
+ if(!story||!sel.rangeCount||sel.isCollapsed||!story.contains(sel.anchorNode)||!story.contains(sel.focusNode))return;
+ const r=sel.getRangeAt(0);
+ blocks().forEach((p,block)=>{
+   if(!p.getClientRects().length||!r.intersectsNode(p))return;
+   function offset(node,n,fallback){
+     if(!p.contains(node))return fallback;
+     const pre=document.createRange();
+     pre.selectNodeContents(p);
+     pre.setEnd(node,n);
+     return pre.toString().length;
+   }
+   const start=offset(r.startContainer,r.startOffset,0),end=offset(r.endContainer,r.endOffset,p.textContent.length);
+   if(p.textContent.slice(start,end).trim())ranges.push({block,start,end});
+ });
+ const box=[...r.getClientRects()].find(b=>b.width&&b.bottom>0&&b.top<innerHeight);
+ if(!ranges.length||!box)return;
+ tools.hidden=false;
+ tools.style.left=Math.max(6,Math.min(innerWidth-tools.offsetWidth-6,box.left+(box.width-tools.offsetWidth)/2))+'px';
+ const top=box.top-tools.offsetHeight-9;
+ tools.style.top=(top>=5?top:box.bottom+8)+'px';
+}
+document.addEventListener('selectionchange',updateTools);
+window.addEventListener('scroll',updateTools);
+window.addEventListener('resize',updateTools);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')getSelection().removeAllRanges()});
+tools.onpointerdown=e=>e.preventDefault();
+tools.onclick=e=>{
+ const kind=e.target.closest('button')?.dataset.kind;
+ if(!kind||!ranges.length)return;
+ const entry=st(current);
+ for(const {block,start,end} of ranges){
+   const raw=blocks()[block].textContent;
+   entry.marks=entry.marks.flatMap(m=>{
+     const stop=m.start+m.text.length;
+     if(m.block!==block||stop<=start||m.start>=end||(kind!=='clear'&&m.kind!==kind))return [m];
+     const left=m.start<start?[{...m,text:raw.slice(m.start,start)}]:[];
+     if(stop>end)left.push({...m,start:end,text:raw.slice(end,stop)});
+     return left;
+   });
+   if(kind!=='clear')entry.marks.push({block,start,text:raw.slice(start,end),kind});
+ }
+ save();
+ getSelection().removeAllRanges();
+ restoreMarks({article_id:current});
+};
+function restoreMarks(a){
+ const nodes=blocks(), entry=st(a.article_id);
+ if(!entry.edition2){
+   entry.previousMarks=entry.marks;
+   entry.marks=entry.marks.flatMap(m=>{
+     const matches=[];
+     nodes.forEach((p,block)=>{
+       if(block%2!==m.block%2||!m.text)return;
+       const start=p.textContent.indexOf(m.text);
+       if(start>=0&&p.textContent.lastIndexOf(m.text)===start)matches.push({...m,block,start});
+     });
+     return matches.length===1?matches:[];
+   });
+   entry.edition2=true;
+   save();
+ }
+ tools.hidden=true;
+ blocks().forEach((p,i)=>{
+   const raw=p.textContent;
+   const marks=st(a.article_id).marks.filter(m=>m.block===i&&raw.slice(m.start,m.start+m.text.length)===m.text);
+   const cuts=[...new Set([0,raw.length,...marks.flatMap(m=>[m.start,m.start+m.text.length])])].sort((a,b)=>a-b);
+   p.replaceChildren();
+   cuts.slice(1).forEach((end,j)=>{
+     const start=cuts[j],part=raw.slice(start,end);
+     const classes=marks.filter(m=>m.start<=start&&m.start+m.text.length>=end).map(m=>m.kind);
+     if(!classes.length)return p.append(part);
+     const span=document.createElement('span');
+     span.className=classes.join(' ');
+     span.textContent=part;
+     p.append(span);
+   });
+ });
+}
+for(let id of ["q","date","source","tag","status"])$(id).oninput=renderList;for(let s of [...new Set(DATA.map(a=>a.newsletter_name))])$("source").add(new Option(s,s));for(let t of TOPICS)$("tag").add(new Option(t+" ("+DATA.filter(a=>a.category===t).length+")",t));if(localStorage.theme==="dark")document.body.classList.add("dark");render();</script></html>
